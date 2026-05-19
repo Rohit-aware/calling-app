@@ -1,45 +1,35 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import React, { useEffect } from 'react';
+import { RootNavigator } from '@app/navigation/RootNavigator';
+import { RootErrorBoundary } from '@shared/components/RootErrorBoundary';
+import { bootstrapApp } from '@app/bootstrap';
+import { useCallKeepListeners } from '@hooks/useCallKeepListeners';
+import { useForegroundNotifications } from '@hooks/useForegroundNotifications';
+import { registerDependencies } from '@infrastructure/di/container';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
-
-  return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
+// Register dependency injection containers statically at startup
+try {
+  registerDependencies();
+} catch (error) {
+  // Logger might not be registered yet, use console.error as fallback
+  console.error('DI registration failed', error);
 }
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
 
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
+function AppInner(): React.JSX.Element {
+  useCallKeepListeners();
+  useForegroundNotifications();
+
+  useEffect(() => {
+    void bootstrapApp();
+  }, []);
+
+  return <RootNavigator />;
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
-
-export default App;
+export default function App(): React.JSX.Element {
+  return (
+    <RootErrorBoundary>
+      <AppInner />
+    </RootErrorBoundary>
+  );
+}
