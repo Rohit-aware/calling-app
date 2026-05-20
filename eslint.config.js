@@ -1,10 +1,9 @@
-const { defineConfig } = require('eslint/config');
 const tsParser = require('@typescript-eslint/parser');
 const tsPlugin = require('@typescript-eslint/eslint-plugin');
 const reactPlugin = require('eslint-plugin-react');
 const reactHooksPlugin = require('eslint-plugin-react-hooks');
 
-module.exports = defineConfig([
+module.exports = [
   {
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: {
@@ -44,4 +43,4 @@ module.exports = defineConfig([
       'no-magic-numbers': ['error', { ignore: [0, 1, -1] }],
     },
   },
-]);
+];

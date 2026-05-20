@@ -14,7 +14,22 @@ describe('parseNotificationData', () => {
   it('parses valid payload', () => {
     const result = parseNotificationData(valid);
     expect(result).not.toBeNull();
-    expect(result?.callerName).toBe('Alice');
+    if (result && result.type === 'incoming_call') {
+      expect(result.callerName).toBe('Alice');
+    } else {
+      throw new Error('Expected result to be incoming_call');
+    }
+  });
+
+  it('parses cancel_call payload', () => {
+    const cancel = {
+      type: 'cancel_call',
+      uuid: '550e8400-e29b-41d4-a716-446655440000',
+    };
+    const result = parseNotificationData(cancel);
+    expect(result).not.toBeNull();
+    expect(result?.type).toBe('cancel_call');
+    expect(result?.uuid).toBe('550e8400-e29b-41d4-a716-446655440000');
   });
 
   it('returns null for missing required field', () => {

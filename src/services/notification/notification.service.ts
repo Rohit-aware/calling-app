@@ -1,4 +1,3 @@
-import { injectable } from 'tsyringe';
 import notifee, {
   AndroidImportance,
   AndroidCategory,
@@ -7,7 +6,7 @@ import notifee, {
 } from '@notifee/react-native';
 import { Platform } from 'react-native';
 import { createLogger } from '@infrastructure/logging/logger';
-import type { AppNotificationData } from '@typings/call.types';
+import type { IncomingCallNotificationData } from '@typings/call.types';
 
 const INCOMING_CALL_CHANNEL_ID = 'incoming_call_channel';
 const INCOMING_CALL_CHANNEL_NAME = 'Incoming Calls';
@@ -16,14 +15,13 @@ export type NotifeeActionHandler = (actionId: string, notificationId: string) =>
 
 export interface INotificationService {
   initialize(): Promise<void>;
-  displayIncomingCallNotification(data: AppNotificationData): Promise<void>;
+  displayIncomingCallNotification(data: IncomingCallNotificationData): Promise<void>;
   cancelNotification(notificationId: string): Promise<void>;
   onForegroundEvent(handler: NotifeeActionHandler): () => void;
 }
 
 const logger = createLogger('NotificationService');
 
-@injectable()
 export class NotificationService implements INotificationService {
   public async initialize(): Promise<void> {
     if (Platform.OS !== 'android') return;
@@ -36,10 +34,18 @@ export class NotificationService implements INotificationService {
       vibration: true,
     });
 
+    await notifee.createChannel({
+      id: 'com.videocall.app.call',
+      name: 'Ongoing Call Service',
+      importance: AndroidImportance.HIGH,
+      sound: 'default',
+      vibration: false,
+    });
+
     logger.info('Notifee channels created');
   }
 
-  public async displayIncomingCallNotification(data: AppNotificationData): Promise<void> {
+  public async displayIncomingCallNotification(data: IncomingCallNotificationData): Promise<void> {
     await notifee.displayNotification({
       id: data.uuid,
       title: 'Incoming Call',
@@ -48,10 +54,13 @@ export class NotificationService implements INotificationService {
         channelId: INCOMING_CALL_CHANNEL_ID,
         category: AndroidCategory.CALL,
         importance: AndroidImportance.HIGH,
-        fullScreenAction: { id: 'default' },
+        fullScreenAction: {
+          id: 'default',
+          launchActivity: 'default',
+        },
         actions: [
           { title: 'Decline', pressAction: { id: 'decline' } },
-          { title: 'Answer', pressAction: { id: 'answer' } },
+          { title: 'Answer', pressAction: { id: 'answer', launchActivity: 'default' } },
         ],
       },
     });
@@ -74,3 +83,5 @@ export class NotificationService implements INotificationService {
     });
   }
 }
+
+export const notificationService = new NotificationService();

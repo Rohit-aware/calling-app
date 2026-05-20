@@ -3,7 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import type { RootStackParamList } from './navigation.types';
-import { navigationRef } from './navigation.ref';
+import { navigationRef, consumePendingNavigation } from './navigation.ref';
 
 const HomeScreen = lazy(() => import('@modules/home/screens/HomeScreen'));
 const IncomingCallScreen = lazy(() => import('@modules/call/screens/IncomingCallScreen'));
@@ -21,7 +21,12 @@ function ScreenFallback(): React.JSX.Element {
 
 export function RootNavigator(): React.JSX.Element {
   return (
-    <NavigationContainer ref={navigationRef}>
+    <NavigationContainer
+      ref={navigationRef}
+      onReady={() => {
+        consumePendingNavigation();
+      }}
+    >
       <Suspense fallback={<ScreenFallback />}>
         <Stack.Navigator
           initialRouteName="Home"

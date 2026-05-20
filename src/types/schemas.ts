@@ -8,16 +8,32 @@ export const CallerInfoSchema = z.object({
   avatarUrl: z.string().url().optional(),
 });
 
-export const AppNotificationDataSchema = z.object({
-  type: z.literal('incoming_call'),
-  uuid: z.string().uuid(),
-  meetingId: z.string().min(1),
-  callType: CallTypeSchema,
-  callerId: z.string().min(1),
-  callerName: z.string().min(1),
-  callerAvatarUrl: z.string().url().optional(),
-  token: z.string().min(1),
+export const CallIdSchema = z.string().refine(val => {
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+  const isFirestoreId = /^[a-zA-Z0-9]{20}$/.test(val);
+  return isUuid || isFirestoreId;
+}, {
+  message: "Invalid UUID or Firestore ID",
 });
+
+export const CancelCallSchema = z.object({
+  type: z.literal('cancel_call'),
+  uuid: CallIdSchema,
+});
+
+export const AppNotificationDataSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('incoming_call'),
+    uuid: CallIdSchema,
+    meetingId: z.string().min(1),
+    callType: CallTypeSchema,
+    callerId: z.string().min(1),
+    callerName: z.string().min(1),
+    callerAvatarUrl: z.string().url().optional(),
+    token: z.string().min(1),
+  }),
+  CancelCallSchema,
+]);
 
 export const FCMTokenSchema = z.string().min(1);
 
@@ -29,3 +45,4 @@ export function parseNotificationData(
   const result = AppNotificationDataSchema.safeParse(raw);
   return result.success ? result.data : null;
 }
+

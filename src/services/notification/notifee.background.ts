@@ -1,16 +1,12 @@
-
 import notifee, { EventType, type Event } from '@notifee/react-native';
 import { createLogger } from '@infrastructure/logging/logger';
 import { useCallSessionStore } from '@store/slices/call-session.store';
 import { navigateTo } from '@app/navigation/navigation.ref';
+import { signalingService } from '@services/firebase/signaling.service';
+import { callKeepService } from '@services/callkeep/callkeep.service';
 
 const logger = createLogger('NotifeeBackground');
 
-/**
- * Handles Notifee notification action presses when the app is in the background
- * or was killed. This covers the "Answer" / "Decline" buttons on the incoming
- * call notification displayed by NotificationService.
- */
 export function registerNotifeeBackgroundHandler(): void {
   notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
     if (type !== EventType.ACTION_PRESS) return;
@@ -22,13 +18,29 @@ export function registerNotifeeBackgroundHandler(): void {
 
     logger.info('Notifee background action', { actionId, notificationId });
 
-    if (actionId === 'answer') {
-      useCallSessionStore.getState().updateStatus('connecting');
-      navigateTo('ActiveCall', { uuid: notificationId });
-      await notifee.cancelNotification(notificationId);
-    } else if (actionId === 'decline') {
-      useCallSessionStore.getState().clearSession();
-      await notifee.cancelNotification(notificationId);
+    try {
+      if (actionId === 'answer') {
+        logger.info('Answering call from background notification', { notificationId });
+        await signalingService.acceptCall(notificationId);
+        callKeepService.setCallActive(notificationId);
+
+        useCallSessionStore.getState().updateStatus('connecting');
+        navigateTo('ActiveCall', { uuid: notificationId });
+        await notifee.cancelNotification(notificationId);
+      } else if (actionId === 'decline') {
+        logger.info('Declining call from background notification', { notificationId });
+        await signalingService.rejectCall(notificationId);
+        callKeepService.endCall(notificationId);
+
+        useCallSessionStore.getState().clearSession();
+        await notifee.cancelNotification(notificationId);
+      }
+    } catch (error) {
+      logger.error('Failed to process background notification action', error, { actionId, notificationId });
+      if (actionId === 'decline') {
+        useCallSessionStore.getState().clearSession();
+        await notifee.cancelNotification(notificationId);
+      }
     }
   });
 }

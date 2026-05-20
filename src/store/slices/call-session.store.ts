@@ -9,6 +9,7 @@ interface CallSessionState {
 
 interface CallSessionActions {
   setSession(session: CallSession): void;
+  updateSession(patch: Partial<CallSession>): void;
   updateStatus(status: CallStatus): void;
   updateMedia(patch: Partial<MediaState>): void;
   clearSession(): void;
@@ -22,6 +23,11 @@ const initialMedia: MediaState = {
   isSpeakerOn: false,
 };
 
+import { createLogger } from '@infrastructure/logging/logger';
+import { storageService } from '@services/storage/storage.service';
+
+const logger = createLogger('CallSessionStore');
+
 export const useCallSessionStore = create<CallSessionStore>()(
   immer(set => ({
     session: null,
@@ -31,12 +37,35 @@ export const useCallSessionStore = create<CallSessionStore>()(
       set(state => {
         state.session = session;
       });
+      try {
+        storageService.setString('active_session', JSON.stringify(session));
+      } catch (err) {
+        logger.error('Failed to persist session to MMKV', err);
+      }
+    },
+
+    updateSession(patch) {
+      set(state => {
+        if (state.session) {
+          Object.assign(state.session, patch);
+          try {
+            storageService.setString('active_session', JSON.stringify(state.session));
+          } catch (err) {
+            logger.error('Failed to update session in MMKV', err);
+          }
+        }
+      });
     },
 
     updateStatus(status) {
       set(state => {
         if (state.session) {
           state.session.status = status;
+          try {
+            storageService.setString('active_session', JSON.stringify(state.session));
+          } catch (err) {
+            logger.error('Failed to update session status in MMKV', err);
+          }
         }
       });
     },
@@ -52,6 +81,11 @@ export const useCallSessionStore = create<CallSessionStore>()(
         state.session = null;
         state.media = initialMedia;
       });
+      try {
+        storageService.delete('active_session');
+      } catch (err) {
+        logger.error('Failed to clear session from MMKV', err);
+      }
     },
   })),
 );

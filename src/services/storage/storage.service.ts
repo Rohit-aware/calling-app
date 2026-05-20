@@ -1,4 +1,3 @@
-import { injectable } from 'tsyringe';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 import { AppError, ErrorCode } from '@typings/errors';
 import { createLogger } from '@infrastructure/logging/logger';
@@ -15,7 +14,6 @@ export interface IStorageService {
 const STORAGE_ID = 'videocall.app.store';
 const logger = createLogger('StorageService');
 
-@injectable()
 export class StorageService implements IStorageService {
   private readonly storage: MMKV;
 
@@ -67,3 +65,5 @@ export class StorageService implements IStorageService {
     this.storage.clearAll();
   }
 }
+
+export const storageService = new StorageService();

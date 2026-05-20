@@ -1,12 +1,16 @@
+import { getApp } from '@react-native-firebase/app';
 import { getMessaging, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
 import { parseNotificationData } from '@typings/schemas';
 import { createLogger } from '@infrastructure/logging/logger';
-import { handleIncomingCallFromBackground } from '@services/callkeep/background.handler';
+import {
+  handleIncomingCallFromBackground,
+  handleCancelCallFromBackground,
+} from '@services/callkeep/background.handler';
 
 const logger = createLogger('FirebaseBackground');
 
 export function registerFirebaseBackgroundHandler(): void {
-  const messaging = getMessaging();
+  const messaging = getMessaging(getApp());
   setBackgroundMessageHandler(messaging, async remoteMessage => {
     logger.info('Background message received', { messageId: remoteMessage.messageId });
 
@@ -22,6 +26,8 @@ export function registerFirebaseBackgroundHandler(): void {
 
     if (data.type === 'incoming_call') {
       await handleIncomingCallFromBackground(data);
+    } else if (data.type === 'cancel_call') {
+      await handleCancelCallFromBackground(data.uuid);
     }
   });
 }

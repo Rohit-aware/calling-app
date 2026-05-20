@@ -1,4 +1,3 @@
-import { injectable } from 'tsyringe';
 import CallKeep from 'react-native-callkeep';
 import { Platform } from 'react-native';
 import { createLogger } from '@infrastructure/logging/logger';
@@ -20,7 +19,6 @@ export interface ICallKeepService {
 const APP_NAME = 'VideoCall';
 const logger = createLogger('CallKeepService');
 
-@injectable()
 export class CallKeepService implements ICallKeepService {
   private initialized = false;
 
@@ -96,3 +94,5 @@ export class CallKeepService implements ICallKeepService {
     CallKeep.removeEventListener('endCall');
   }
 }
+
+export const callKeepService = new CallKeepService();

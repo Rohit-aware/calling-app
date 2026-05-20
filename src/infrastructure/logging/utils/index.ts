@@ -21,11 +21,10 @@ export function getFormattedTimestamp(): string {
         const hour = getVal('hour');
         const minute = getVal('minute');
         const second = getVal('second');
-        const dayPeriod = getVal('dayPeriod'); // AM or PM
+        const dayPeriod = getVal('dayPeriod');
 
         return `${year}-${month}-${day} ${hour}:${minute}:${second} ${dayPeriod}`;
     } catch (error) {
-        // Fallback to local string in case Intl is not available
         return now.toLocaleString();
     }
 }

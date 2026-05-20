@@ -28,18 +28,15 @@ class Logger implements ILogger {
 
   public debug(message: string, context?: Readonly<Record<string, unknown>>): void {
     if (!isDev) return;
-    // eslint-disable-next-line no-console
     console.debug(formatMessage('debug', this.tag, message, context));
   }
 
   public info(message: string, context?: Readonly<Record<string, unknown>>): void {
     if (!isDev) return;
-    // eslint-disable-next-line no-console
     console.info(formatMessage('info', this.tag, message, context));
   }
 
   public warn(message: string, context?: Readonly<Record<string, unknown>>): void {
-    // eslint-disable-next-line no-console
     console.warn(formatMessage('warn', this.tag, message, context));
   }
 

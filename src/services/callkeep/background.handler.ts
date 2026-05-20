@@ -1,22 +1,18 @@
-import { container } from '@infrastructure/di/container';
-import { SERVICE_TOKENS } from '@infrastructure/di/tokens';
-import type { ICallKeepService } from './callkeep.service';
-import type { INotificationService } from '@services/notification/notification.service';
-import type { AppNotificationData } from '@typings/call.types';
+import { callKeepService } from './callkeep.service';
+import { notificationService } from '@services/notification/notification.service';
+import type { IncomingCallNotificationData } from '@typings/call.types';
 import { createLogger } from '@infrastructure/logging/logger';
 import { useCallSessionStore } from '@store/slices/call-session.store';
 
 const logger = createLogger('BackgroundHandler');
 
 export async function handleIncomingCallFromBackground(
-  data: AppNotificationData,
+  data: IncomingCallNotificationData,
 ): Promise<void> {
   logger.info('Handling incoming call from background', { uuid: data.uuid });
 
-  const callKeep = container.resolve<ICallKeepService>(SERVICE_TOKENS.CallKeepService);
-  const notifications = container.resolve<INotificationService>(
-    SERVICE_TOKENS.NotificationService,
-  );
+  await notificationService.initialize();
+  await callKeepService.initialize();
 
   const session = {
     uuid: data.uuid,
@@ -35,7 +31,18 @@ export async function handleIncomingCallFromBackground(
 
   useCallSessionStore.getState().setSession(session);
 
-  callKeep.displayIncomingCall(data.uuid, session.caller, data.callType);
+  callKeepService.displayIncomingCall(data.uuid, session.caller, data.callType);
 
-  await notifications.displayIncomingCallNotification(data);
+  await notificationService.displayIncomingCallNotification(data);
+}
+
+export async function handleCancelCallFromBackground(uuid: string): Promise<void> {
+  logger.info('Handling cancel call from background', { uuid });
+
+  await notificationService.initialize();
+  await callKeepService.initialize();
+
+  useCallSessionStore.getState().clearSession();
+  callKeepService.endCall(uuid);
+  await notificationService.cancelNotification(uuid);
 }

@@ -1,4 +1,3 @@
-import 'reflect-metadata';
 import { register } from '@videosdk.live/react-native-sdk';
 import { AppRegistry } from 'react-native';
 import App from './App';

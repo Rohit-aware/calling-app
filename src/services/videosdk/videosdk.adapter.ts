@@ -1,6 +1,6 @@
-import { injectable } from 'tsyringe';
 import { createLogger } from '@infrastructure/logging/logger';
 import { AppError, ErrorCode } from '@typings/errors';
+
 
 export interface MeetingConfig {
   readonly meetingId: string;
@@ -23,7 +23,6 @@ interface RoomsApiResponse {
   readonly roomId: string;
 }
 
-@injectable()
 export class VideoSdkAdapter implements IVideoSdkAdapter {
   public async createRoom(token: string): Promise<string> {
     if (!token) {
@@ -77,10 +76,8 @@ export class VideoSdkAdapter implements IVideoSdkAdapter {
   }
 }
 
-export function getVideoSdkToken(): string {
-  const token = process.env['VIDEOSDK_TOKEN'];
-  if (!token) {
-    throw new AppError(ErrorCode.VIDEOSDK_TOKEN_MISSING, 'VIDEOSDK_TOKEN not set in .env');
-  }
-  return token;
-}
+export const videoSdkAdapter = new VideoSdkAdapter();
+
+export { getVideoSdkToken } from './videosdk.token';
+
+

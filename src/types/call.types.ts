@@ -45,7 +45,7 @@ export interface MediaState {
   readonly isSpeakerOn: boolean;
 }
 
-export interface AppNotificationData {
+export interface IncomingCallNotificationData {
   readonly type: 'incoming_call';
   readonly uuid: string;
   readonly meetingId: string;
@@ -55,3 +55,11 @@ export interface AppNotificationData {
   readonly callerAvatarUrl?: string | undefined;
   readonly token: string;
 }
+
+export interface CancelCallNotificationData {
+  readonly type: 'cancel_call';
+  readonly uuid: string;
+}
+
+export type AppNotificationData = IncomingCallNotificationData | CancelCallNotificationData;
+

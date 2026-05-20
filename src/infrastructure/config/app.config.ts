@@ -1,8 +1,10 @@
 import { AppError, ErrorCode } from '@typings/errors';
-import { VIDEOSDK_TOKEN } from '@env';
+import { VIDEOSDK_TOKEN, VIDEOSDK_API_KEY, VIDEOSDK_SECRET } from '@env';
 
 export interface IAppConfig {
   readonly videoSdkToken: string;
+  readonly videoSdkApiKey: string | undefined;
+  readonly videoSdkSecret: string | undefined;
   readonly appBundleId: string;
   readonly appName: string;
   readonly isProduction: boolean;
@@ -10,18 +12,22 @@ export interface IAppConfig {
 
 class AppConfigService implements IAppConfig {
   public readonly videoSdkToken: string;
+  public readonly videoSdkApiKey: string | undefined;
+  public readonly videoSdkSecret: string | undefined;
   public readonly appBundleId = 'com.videocall.app';
   public readonly appName = 'VideoCall';
   public readonly isProduction = !__DEV__;
 
   public constructor() {
-    if (!VIDEOSDK_TOKEN) {
+    if (!VIDEOSDK_TOKEN && (!VIDEOSDK_API_KEY || !VIDEOSDK_SECRET)) {
       throw new AppError(
         ErrorCode.FIREBASE_INIT_FAILED,
-        'Missing required environment variable: VIDEOSDK_TOKEN',
+        'Missing required environment variables: Provide either VIDEOSDK_TOKEN or both VIDEOSDK_API_KEY and VIDEOSDK_SECRET in .env',
       );
     }
-    this.videoSdkToken = VIDEOSDK_TOKEN;
+    this.videoSdkToken = VIDEOSDK_TOKEN || '';
+    this.videoSdkApiKey = VIDEOSDK_API_KEY;
+    this.videoSdkSecret = VIDEOSDK_SECRET;
   }
 }
 
@@ -33,3 +39,4 @@ export function getAppConfig(): IAppConfig {
   }
   return instance;
 }
+
