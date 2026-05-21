@@ -16,6 +16,7 @@ import {
 import { Platform } from 'react-native';
 import { createLogger } from '@infrastructure/logging/logger';
 import { videoSdkAdapter, getVideoSdkToken } from '@services/videosdk/videosdk.adapter';
+import { backendService } from '@services/backend/backend.service';
 
 export interface ISignalingService {
   registerUser(userId: string, name: string, fcmToken: string): Promise<void>;
@@ -192,6 +193,17 @@ export class SignalingService implements ISignalingService {
       );
 
       logger.info('Initiated call in Firestore', { callId, meetingId });
+
+      // Fire-and-forget backend FCM notification (never blocks Firestore flow)
+      void backendService.notifyInitiateCall({
+        callId,
+        callerId,
+        callerName,
+        receiverId,
+        meetingId,
+        callType,
+      });
+
       return { callId, meetingId };
     } catch (error) {
       logger.error('Failed to initiate call', error);
@@ -206,6 +218,15 @@ export class SignalingService implements ISignalingService {
         status: 'connecting',
       });
       logger.info('Call accepted in Firestore', { callId });
+
+      const participants = await this.getCallParticipants(callId);
+      if (participants) {
+        void backendService.notifyAcceptCall({
+          callId,
+          callerId: participants.callerId,
+          receiverId: participants.receiverId,
+        });
+      }
     } catch (error) {
       logger.error('Failed to accept call', error);
     }
@@ -218,6 +239,15 @@ export class SignalingService implements ISignalingService {
         status: 'ended',
       });
       logger.info('Call rejected in Firestore', { callId });
+
+      const participants = await this.getCallParticipants(callId);
+      if (participants) {
+        void backendService.notifyRejectCall({
+          callId,
+          callerId: participants.callerId,
+          receiverId: participants.receiverId,
+        });
+      }
     } catch (error) {
       logger.error('Failed to reject call', error);
     }
@@ -230,8 +260,42 @@ export class SignalingService implements ISignalingService {
         status: 'ended',
       });
       logger.info('Call ended in Firestore', { callId });
+
+      const participants = await this.getCallParticipants(callId);
+      if (participants) {
+        void backendService.notifyEndCall({
+          callId,
+          callerId: participants.callerId,
+          receiverId: participants.receiverId,
+        });
+      }
     } catch (error) {
       logger.error('Failed to end call', error);
+    }
+  }
+
+  private async getCallParticipants(callId: string): Promise<{
+    readonly callerId: string;
+    readonly receiverId: string;
+  } | null> {
+    try {
+      const callRef = doc(this.db, 'calls', callId);
+      const snap = await getDoc(callRef);
+      if (!snap.exists()) {
+        logger.warn('Call document not found for participant lookup', { callId });
+        return null;
+      }
+      const data = snap.data();
+      const callerId = data?.['callerId'];
+      const receiverId = data?.['receiverId'];
+      if (typeof callerId !== 'string' || typeof receiverId !== 'string') {
+        logger.warn('Call document missing callerId or receiverId', { callId });
+        return null;
+      }
+      return { callerId, receiverId };
+    } catch (error) {
+      logger.error('Failed to read call participants', error, { callId });
+      return null;
     }
   }
 

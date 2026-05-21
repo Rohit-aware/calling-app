@@ -12,6 +12,33 @@ import NativeDevice from '../../specs/NativeDevice';
 const logger = createLogger('Bootstrap');
 
 async function initializeServices(): Promise<void> {
+  const SESSION_TTL_MS = 120_000; // 2 minutes — no call rings this long
+
+  const cachedSessionStr = storageService.getString('active_session');
+  if (cachedSessionStr) {
+    try {
+      const cachedSession = JSON.parse(cachedSessionStr);
+      const sessionAge = Date.now() - (cachedSession.startedAt ?? 0);
+      const isStaleRinging = cachedSession.status === 'ringing' && sessionAge > SESSION_TTL_MS;
+      const isEnded = cachedSession.status === 'ended';
+
+      if (isEnded || isStaleRinging) {
+        logger.info('Clearing stale/ended session from MMKV', {
+          uuid: cachedSession.uuid,
+          status: cachedSession.status,
+          ageMs: sessionAge,
+        });
+        storageService.delete('active_session');
+      } else {
+        useCallSessionStore.getState().setSession(cachedSession);
+        logger.info('Restored call session from MMKV storage', { uuid: cachedSession.uuid });
+      }
+    } catch (err) {
+      logger.error('Failed to parse cached call session from storage', err);
+      storageService.delete('active_session');
+    }
+  }
+
   await notificationService.initialize();
   await firebaseService.initialize();
   await callKeepService.initialize();
@@ -55,17 +82,6 @@ async function initializeServices(): Promise<void> {
   setFcmToken(token);
 
   await signalingService.registerUser(userId, userName, token);
-
-  const cachedSessionStr = storageService.getString('active_session');
-  if (cachedSessionStr) {
-    try {
-      const cachedSession = JSON.parse(cachedSessionStr);
-      useCallSessionStore.getState().setSession(cachedSession);
-      logger.info('Restored call session from MMKV storage', { uuid: cachedSession.uuid });
-    } catch (err) {
-      logger.error('Failed to parse cached call session from storage', err);
-    }
-  }
 
   logger.info('All services initialized', {
     userId,

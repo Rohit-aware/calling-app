@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+/* eslint-disable max-lines-per-function */
+import React from 'react';
 import {
   View,
   Text,
@@ -7,153 +8,25 @@ import {
   FlatList,
   TouchableOpacity,
   TextInput,
-  Alert,
   RefreshControl,
 } from 'react-native';
-import {
-  useAppStore,
-  selectBootstrapStatus,
-  selectFcmToken,
-  selectUserId,
-  selectUserName,
-  selectBootstrapError,
-} from '@store/slices/app.store';
-import { useCallSessionStore } from '@store/slices/call-session.store';
-import { signalingService } from '@services/firebase/signaling.service';
-import { storageService } from '@services/storage/storage.service';
-import { getVideoSdkToken } from '@services/videosdk/videosdk.adapter';
-import { navigateTo } from '@app/navigation/navigation.ref';
-import { createLogger } from '@infrastructure/logging/logger';
-
-const logger = createLogger('HomeScreen');
-
-interface UserItem {
-  id: string;
-  name: string;
-  fcmToken: string;
-  platform: string;
-}
+import { useHomeScreen } from './useHomeScreen';
 
 function HomeScreen(): React.JSX.Element {
-  const bootstrapStatus = useAppStore(selectBootstrapStatus);
-  const bootstrapError = useAppStore(selectBootstrapError);
-  const fcmToken = useAppStore(selectFcmToken);
-  const myUserId = useAppStore(selectUserId);
-  const myUserName = useAppStore(selectUserName);
-
-  const { setSession } = useCallSessionStore();
-  const { setUserName } = useAppStore.getState();
-
-  const [users, setUsers] = useState<UserItem[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
-  const [editedName, setEditedName] = useState(myUserName || '');
-  const [isCalling, setIsCalling] = useState(false);
-
-  const fetchUsers = async () => {
-    try {
-      const allUsers = await signalingService.getUsers();
-      const otherUsers = allUsers.filter(u => u.id !== myUserId && u.fcmToken);
-      setUsers(otherUsers);
-    } catch (err) {
-      logger.error('Error fetching users', err);
-    }
-  };
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchUsers();
-    setRefreshing(false);
-  };
-
-  useEffect(() => {
-    if (bootstrapStatus === 'ready') {
-      fetchUsers();
-    }
-  }, [bootstrapStatus]);
-
-  useEffect(() => {
-    if (myUserName) {
-      setEditedName(myUserName);
-    }
-  }, [myUserName]);
-
-  const handleSaveName = async () => {
-    if (!editedName.trim() || !myUserId || !fcmToken) {
-      Alert.alert('Error', 'Name cannot be empty');
-      return;
-    }
-    try {
-      await signalingService.registerUser(myUserId, editedName.trim(), fcmToken);
-      storageService.setString('userName', editedName.trim());
-      setUserName(editedName.trim());
-      Alert.alert('Success', 'Profile updated successfully!');
-    } catch (err) {
-      Alert.alert('Error', 'Failed to update profile');
-    }
-  };
-
-  const handleDeleteAllUsers = () => {
-    Alert.alert(
-      'Confirm Wipe',
-      'Are you sure you want to delete all users from the database? This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete All',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await signalingService.deleteAllUsers();
-              if (myUserId && myUserName && fcmToken) {
-                await signalingService.registerUser(myUserId, myUserName, fcmToken);
-              }
-              Alert.alert('Success', 'All other users cleared.');
-              await fetchUsers();
-            } catch (err: any) {
-              logger.error('Failed to delete all users', err);
-              Alert.alert('Error', 'Failed to delete users: ' + err.message);
-            }
-          },
-        },
-      ],
-    );
-  };
-
-  const startCall = async (user: UserItem, callType: 'audio' | 'video') => {
-    if (!myUserId || !myUserName) return;
-    setIsCalling(true);
-    try {
-      logger.info(`Initiating ${callType} call to user`, { receiverId: user.id });
-      const { callId, meetingId } = await signalingService.initiateCall(
-        myUserId,
-        myUserName,
-        user.id,
-        callType,
-      );
-
-      const session = {
-        uuid: callId,
-        meetingId,
-        callType,
-        direction: 'outbound' as const,
-        status: 'ringing' as const,
-        caller: {
-          id: user.id,
-          name: user.name,
-        },
-        startedAt: Date.now(),
-        token: getVideoSdkToken(),
-      };
-
-      setSession(session);
-      navigateTo('IncomingCall', { uuid: callId });
-    } catch (err: any) {
-      logger.error('Failed to initiate call', err);
-      Alert.alert('Error', 'Failed to start call: ' + err.message);
-    } finally {
-      setIsCalling(false);
-    }
-  };
+  const {
+    bootstrapStatus,
+    bootstrapError,
+    myUserId,
+    users,
+    refreshing,
+    editedName,
+    isCalling,
+    setEditedName,
+    handleRefresh,
+    handleSaveName,
+    handleDeleteAllUsers,
+    startCall,
+  } = useHomeScreen();
 
   if (bootstrapStatus === 'idle' || bootstrapStatus === 'bootstrapping') {
     return (
@@ -189,7 +62,7 @@ function HomeScreen(): React.JSX.Element {
             placeholder="Enter your name"
             placeholderTextColor="#888"
           />
-          <TouchableOpacity style={styles.saveBtn} onPress={handleSaveName}>
+          <TouchableOpacity style={styles.saveBtn} onPress={() => { void handleSaveName(); }}>
             <Text style={styles.saveBtnText}>Save</Text>
           </TouchableOpacity>
         </View>
@@ -210,7 +83,11 @@ function HomeScreen(): React.JSX.Element {
         data={users}
         keyExtractor={item => item.id}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#007AFF" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => { void handleRefresh(); }}
+            tintColor="#007AFF"
+          />
         }
         renderItem={({ item }) => (
           <View style={styles.userRow}>
@@ -227,14 +104,14 @@ function HomeScreen(): React.JSX.Element {
               <TouchableOpacity
                 style={[styles.callBtn, styles.audioBtn, isCalling && styles.callBtnDisabled]}
                 disabled={isCalling}
-                onPress={() => startCall(item, 'audio')}
+                onPress={() => { void startCall(item, 'audio'); }}
               >
                 <Text style={styles.callBtnText}>Audio</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.callBtn, styles.videoBtn, isCalling && styles.callBtnDisabled]}
                 disabled={isCalling}
-                onPress={() => startCall(item, 'video')}
+                onPress={() => { void startCall(item, 'video'); }}
               >
                 <Text style={styles.callBtnText}>Video</Text>
               </TouchableOpacity>
@@ -342,7 +219,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 1,
   },
-  userInfo: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  userInfo: { flexDirection: 'row', gap: 12, alignItems: 'center', width: '40%' },
   avatarPlaceholder: {
     width: 40,
     height: 40,

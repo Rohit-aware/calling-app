@@ -53,7 +53,7 @@ export interface IncomingCallNotificationData {
   readonly callerId: string;
   readonly callerName: string;
   readonly callerAvatarUrl?: string | undefined;
-  readonly token: string;
+  readonly token?: string | undefined;
 }
 
 export interface CancelCallNotificationData {
@@ -61,5 +61,19 @@ export interface CancelCallNotificationData {
   readonly uuid: string;
 }
 
-export type AppNotificationData = IncomingCallNotificationData | CancelCallNotificationData;
+export interface CallAcceptedNotificationData {
+  readonly type: 'call_accepted';
+  readonly uuid: string;
+}
+
+export interface CallRejectedNotificationData {
+  readonly type: 'call_rejected';
+  readonly uuid: string;
+}
+
+export type AppNotificationData =
+  | IncomingCallNotificationData
+  | CancelCallNotificationData
+  | CallAcceptedNotificationData
+  | CallRejectedNotificationData;
 

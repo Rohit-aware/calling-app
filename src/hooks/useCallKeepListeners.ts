@@ -82,6 +82,8 @@ export function useCallKeepListeners(): void {
   useEffect(() => {
     if (session?.status === 'ringing') {
       navigateTo('IncomingCall', { uuid: session.uuid });
+    } else if (session?.status === 'connecting' || session?.status === 'connected') {
+      navigateTo('ActiveCall', { uuid: session.uuid });
     }
   }, [session?.status, session?.uuid]);
 }

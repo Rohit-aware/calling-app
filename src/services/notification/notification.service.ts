@@ -1,6 +1,7 @@
 import notifee, {
   AndroidImportance,
   AndroidCategory,
+  AndroidVisibility,
   EventType,
   type EventDetail,
 } from '@notifee/react-native';
@@ -54,6 +55,13 @@ export class NotificationService implements INotificationService {
         channelId: INCOMING_CALL_CHANNEL_ID,
         category: AndroidCategory.CALL,
         importance: AndroidImportance.HIGH,
+        visibility: AndroidVisibility.PUBLIC,
+        ongoing: true,
+        autoCancel: false,
+        pressAction: {
+          id: 'default',
+          launchActivity: 'default',
+        },
         fullScreenAction: {
           id: 'default',
           launchActivity: 'default',
@@ -74,9 +82,12 @@ export class NotificationService implements INotificationService {
 
   public onForegroundEvent(handler: NotifeeActionHandler): () => void {
     return notifee.onForegroundEvent(({ type, detail }: { type: EventType; detail: EventDetail }) => {
-      if (type !== EventType.ACTION_PRESS) return;
+      const isPress = type === EventType.PRESS;
+      const isAction = type === EventType.ACTION_PRESS;
+      if (!isPress && !isAction) return;
+
       const id = detail.notification?.id;
-      const actionId = detail.pressAction?.id;
+      const actionId = isPress ? 'default' : detail.pressAction?.id;
       if (id && actionId) {
         handler(actionId, id);
       }

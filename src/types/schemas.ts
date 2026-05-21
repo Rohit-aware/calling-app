@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeBackendPayload } from '@shared/utils/normalize-payload';
 
 export const CallTypeSchema = z.enum(['audio', 'video']);
 
@@ -21,6 +22,16 @@ export const CancelCallSchema = z.object({
   uuid: CallIdSchema,
 });
 
+export const CallAcceptedSchema = z.object({
+  type: z.literal('call_accepted'),
+  uuid: CallIdSchema,
+});
+
+export const CallRejectedSchema = z.object({
+  type: z.literal('call_rejected'),
+  uuid: CallIdSchema,
+});
+
 export const AppNotificationDataSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('incoming_call'),
@@ -30,9 +41,11 @@ export const AppNotificationDataSchema = z.discriminatedUnion('type', [
     callerId: z.string().min(1),
     callerName: z.string().min(1),
     callerAvatarUrl: z.string().url().optional(),
-    token: z.string().min(1),
+    token: z.string().min(1).optional(),
   }),
   CancelCallSchema,
+  CallAcceptedSchema,
+  CallRejectedSchema,
 ]);
 
 export const FCMTokenSchema = z.string().min(1);
@@ -42,7 +55,7 @@ export type ValidatedNotificationData = z.infer<typeof AppNotificationDataSchema
 export function parseNotificationData(
   raw: Record<string, string>,
 ): ValidatedNotificationData | null {
-  const result = AppNotificationDataSchema.safeParse(raw);
+  const normalized = normalizeBackendPayload(raw);
+  const result = AppNotificationDataSchema.safeParse(normalized);
   return result.success ? result.data : null;
 }
-

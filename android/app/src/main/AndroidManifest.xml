@@ -23,9 +23,9 @@
       android:roundIcon="@mipmap/ic_launcher_round"
       android:allowBackup="false"
       android:theme="@style/AppTheme"
-      android:usesCleartextTraffic="${usesCleartextTraffic}"
       android:supportsRtl="true"
       android:extractNativeLibs="true"
+      android:usesCleartextTraffic="true"
       >
       <activity
         android:name=".MainActivity"
@@ -33,6 +33,8 @@
         android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
         android:launchMode="singleTask"
         android:windowSoftInputMode="adjustResize"
+        android:showWhenLocked="true"
+        android:turnScreenOn="true"
         android:exported="true">
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
@@ -49,6 +51,9 @@
             <action android:name="android.telecom.ConnectionService" />
         </intent-filter>
       </service>
+
+      <service android:name="app.notifee.core.ForegroundService"
+        android:exported="false" />
 
     </application>
 </manifest>

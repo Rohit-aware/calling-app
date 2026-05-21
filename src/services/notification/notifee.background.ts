@@ -9,14 +9,16 @@ const logger = createLogger('NotifeeBackground');
 
 export function registerNotifeeBackgroundHandler(): void {
   notifee.onBackgroundEvent(async ({ type, detail }: Event) => {
-    if (type !== EventType.ACTION_PRESS) return;
+    const isPress = type === EventType.PRESS;
+    const isAction = type === EventType.ACTION_PRESS;
+    if (!isPress && !isAction) return;
 
-    const actionId = detail.pressAction?.id;
     const notificationId = detail.notification?.id;
+    const actionId = isPress ? 'default' : detail.pressAction?.id;
 
     if (!actionId || !notificationId) return;
 
-    logger.info('Notifee background action', { actionId, notificationId });
+    logger.info('Notifee background action', { actionId, notificationId, type });
 
     try {
       if (actionId === 'answer') {
@@ -34,6 +36,9 @@ export function registerNotifeeBackgroundHandler(): void {
 
         useCallSessionStore.getState().clearSession();
         await notifee.cancelNotification(notificationId);
+      } else if (actionId === 'default') {
+        logger.info('Default tap on background notification, routing to IncomingCall', { notificationId });
+        navigateTo('IncomingCall', { uuid: notificationId });
       }
     } catch (error) {
       logger.error('Failed to process background notification action', error, { actionId, notificationId });
